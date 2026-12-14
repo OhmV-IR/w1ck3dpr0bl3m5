@@ -8,10 +8,12 @@
 // - BuildPipeline.BuildPlayer returns a string here, not a BuildReport. The editor
 //   script handles this; harmless errors logged under -nographics do not fail the build.
 // - Agent image modules (UNITY_INSTALLS): 2017.4.40f1:6e14067f8a9a:android
-//   Android also needs an Android SDK (platform and build-tools for API 24 to 28) and JDK 8
-//   on the agent, with ANDROID_SDK_ROOT and JAVA_HOME set. The agent image has neither
-//   the android module nor the SDK yet, so the Android cell fails until jenkins-images
-//   adds them.
+//   Android uses its own toolchain, not the agent's ANDROID_SDK_ROOT and JAVA_HOME (those are
+//   for newer Unity and Unreal): an Android SDK with the old "tools" package, platform 28 and
+//   build-tools 28.0.3, JDK 8, and NDK r13b (used only by IL2CPP). The pipeline hands them to
+//   Unity through UNITY_ANDROID_SDK_ROOT, UNITY_JAVA_HOME and UNITY_ANDROID_NDK_ROOT below.
+//   The agent image doesn't have them yet, so the Android cell fails until jenkins-images
+//   adds them. Without ANDROID_KEYSTORE_PASS and ANDROID_KEYALIAS_PASS the APK is debug-signed.
 def buildDir(String target, String buildType) {
   def projectPrefix = (env.PROJECT_DIR == '.') ? '' : "${env.PROJECT_DIR}/"
   return "${projectPrefix}Builds/${target}/${buildType}"
@@ -23,6 +25,10 @@ pipeline {
     // Folder of the Unity project (the one with Assets and ProjectSettings),
     // relative to the repository root. '.' when the project is at the root.
     PROJECT_DIR = '.'
+    // Android toolchain for this Unity version (see the header).
+    UNITY_ANDROID_SDK_ROOT = '/opt/unity-android/sdk'
+    UNITY_JAVA_HOME = '/opt/unity-android/jdk8'
+    UNITY_ANDROID_NDK_ROOT = '/opt/unity-android/ndk/android-ndk-r13b'
   }
   options {
     // Declarative otherwise checks out on every stage that allocates an agent,
